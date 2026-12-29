@@ -33,6 +33,22 @@ def test_f1_no_secret_material_in_any_normalized_field():
     assert fake not in f.remediation
 
 
+def test_f1_redacts_secrets_from_title_description_and_scanner_fix():
+    fake = "AKIA" + "B" * 12 + "CDEF"
+    raw = _gitleaks_finding(fake)
+    raw.message = f"AWS key discovered: {fake}"
+    raw.description = f"Exposed access key {fake}"
+    raw.fix = f"Immediately revoke {fake}"
+
+    finding = normalize_findings([raw], PatchLedgerConfig()).findings[0]
+
+    for field in (finding.title, finding.description, finding.remediation,
+                  finding.occurrences[0].message):
+        assert fake not in field
+    assert "[redacted-token]" in finding.description
+    assert "[redacted-token]" in finding.title
+
+
 def test_f1_no_secret_in_any_report_renderer(tmp_path):
     """F1: the secret must appear in NO renderer output, including JSON."""
     fake = "AKIA" + "C" * 12 + "DCEF"

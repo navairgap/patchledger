@@ -183,12 +183,19 @@ def normalize_finding(
         remediation_parts.append(f"Secure pattern: {rec.secure_pattern}")
     if references:
         remediation_parts.append("References: " + "; ".join(dict.fromkeys(references)))
-    if raw.fix:
-        remediation_parts.append(f"Scanner-suggested fix: {raw.fix}")
-
     message = raw.message
     if not message and raw.description:
         message = raw.description
+    title = _derive_title(raw)
+    fix = raw.fix
+    if config.redact_secrets and category == "secret":
+        message = redact_text(message)
+        title = redact_text(title)
+        if fix is not None:
+            fix = redact_text(fix)
+
+    if fix:
+        remediation_parts.append(f"Scanner-suggested fix: {fix}")
 
     # Fingerprint evidence: for gitleaks, use the redacted secret digest so
     # two distinct leaked credentials never share a fingerprint (F7); the
@@ -223,7 +230,7 @@ def normalize_finding(
         severity=severity,
         confidence=confidence,
         category=category,
-        title=_derive_title(raw),
+        title=title,
         description=message,
         file_path=raw.file_path,
         start_line=raw.start_line,
